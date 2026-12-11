@@ -1,0 +1,352 @@
+/* WOVATEK MÜHENDİSLİK — İSG Onay Kaydı
+   Tasarım: logodaki lacivert, petrol mavisi, yeşil ve sarı renkleri kullanılır.
+   Sayfanın üstündeki yeşil şerit ve başlıktaki sarı çizgiler logonun çerçevesini yineler.
+   Yerleşim: en fazla 920px genişliğinde tek sütun. Çalışan: durum şeridi + onay formu. Yönetici: özet, çubuklar, tablo. */
+:root{
+  /* WOVATEK marka renkleri: lacivert, şimşek sarısı, logo yeşili, beyaz.
+     Diğer tonlar bu dört rengin açık/saydam hâlleridir. */
+  --navy:#0d3480; --sun:#f8d000; --leaf:#00a858; --white:#ffffff;
+  --navy-90:#24478d; --navy-soft:#e7edf8; --sun-soft:#fff6c7; --leaf-soft:#ddf4e8;
+  --bg:#f3f6fc; --surface:#ffffff; --surface-2:#f3f6fc; --ink:#0d3480; --muted:#5b6f9c; --line:#d6dff0;
+  --primary:#0d3480; --primary-ink:#ffffff; --teal:#0d3480;
+  --green:#00a858; --ok:#00a858; --ok-soft:#ddf4e8; --yellow:#f8d000;
+  --warn:#0d3480; --warn-soft:#fff6c7; --danger:#0d3480; --danger-soft:#fff6c7;
+  --font-ui:"IBM Plex Sans","Segoe UI",Roboto,Arial,sans-serif;
+  --font-head:"Montserrat","IBM Plex Sans","Segoe UI",Arial,sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-ui);font-size:16px;line-height:1.65;
+  border-top:8px solid var(--green);
+  padding:0 max(16px,env(safe-area-inset-right,0px)) 56px max(16px,env(safe-area-inset-left,0px))}
+.wrap{max-width:920px;margin-inline:auto;display:flex;flex-direction:column;gap:20px}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--primary);outline-offset:2px}
+[hidden]{display:none!important}
+.noscript{padding:20px}
+
+/* başlık */
+.top{position:relative;overflow:hidden;margin-top:20px;background:var(--surface);border:1px solid var(--line);border-radius:14px;
+  padding:16px 20px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.top::before,.top::after{content:"";position:absolute;right:0;height:5px;background:var(--yellow)}
+.top::before{top:10px;width:92px}
+.top::after{top:20px;width:64px}
+.logo-badge{background:#fff;border-radius:10px;padding:6px 10px;display:flex;align-items:center;border:1px solid var(--line)}
+.logo-badge img{display:block;height:46px;width:auto;max-width:100%}
+.brand{display:flex;align-items:center;gap:16px;flex-wrap:wrap;min-width:0}
+.brand h1{margin:0;font-family:var(--font-head);font-size:1.45rem;font-weight:700;line-height:1.2;letter-spacing:.01em;text-wrap:balance}
+.brand p{margin:0;color:var(--muted);font-size:.88rem}
+.who{display:flex;align-items:center;gap:10px;font-size:.9rem;color:var(--muted);flex-wrap:wrap;margin-top:12px}
+.who b{color:var(--ink);font-weight:600}
+
+.tabs{display:flex;gap:4px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:4px;align-self:flex-start;flex-wrap:wrap}
+.tabs button{border:0;background:none;padding:9px 18px;border-radius:9px;cursor:pointer;color:var(--muted);font-weight:500}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-selected="true"]{background:var(--primary);color:var(--primary-ink)}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px;min-width:0}
+.card h2{margin:0 0 4px;font-family:var(--font-head);font-size:1.25rem;font-weight:700;letter-spacing:.01em}
+.card .sub{margin:0 0 16px;color:var(--muted);font-size:.9rem}
+.auth{max-width:460px;margin:6vh auto 0;width:100%}
+.auth-logo{display:flex;justify-content:center;margin-bottom:18px}
+.auth-logo .logo-badge{padding:10px 16px}
+.auth-logo img{height:64px}
+
+/* durum şeridi */
+.status{border-radius:14px;padding:16px 20px;display:flex;gap:14px;align-items:flex-start;border:1px solid var(--line);background:var(--surface)}
+.status .dot{width:14px;height:14px;border-radius:50%;margin-top:7px;flex:none;background:var(--muted)}
+.status strong{display:block;font-weight:600}
+.status span{color:var(--muted);font-size:.9rem}
+.status.ok{background:var(--ok-soft);border-color:var(--green)}
+.status.ok .dot{background:var(--green)}
+.status.old{background:var(--warn-soft);border-color:var(--warn)}
+.status.old .dot{background:var(--warn)}
+
+/* form */
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:16px;min-width:0}
+.field label{font-weight:500}
+.field input[type=text],.field input[type=password],.field textarea,.field select{border:1px solid var(--line);background:var(--surface-2);border-radius:9px;padding:10px 12px;width:100%;min-height:44px}
+.field input:focus,.field textarea:focus{border-color:var(--primary)}
+.field textarea{min-height:140px;font-family:var(--font-mono);font-size:.9rem;resize:vertical}
+.field .hint{font-size:.85rem;color:var(--muted)}
+.row{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
+.row .field{flex:1 1 200px;margin-bottom:0}
+.row input{flex:1 1 180px}
+
+.rules-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.rules-head b{font-family:var(--font-head);font-size:1.15rem;font-weight:700}
+.rules-head .ver{font-family:var(--font-mono);font-size:.8rem;color:var(--muted)}
+.meter{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-bottom:10px}
+.meter i{display:block;height:100%;width:0;background:var(--green);transition:width .15s}
+.rules{max-height:min(62vh,560px);overflow-y:auto;border:1px solid var(--line);border-radius:11px;background:var(--surface-2);padding:6px 20px}
+.rules section{padding:14px 0;border-bottom:1px solid var(--line)}
+.rules section:last-child{border-bottom:0}
+.rules .grp{margin:22px -20px 4px;padding:10px 20px;background:var(--primary);color:var(--primary-ink);font-family:var(--font-head);font-size:1.15rem;font-weight:700;letter-spacing:.01em;position:sticky;top:-6px;z-index:1}
+.rules .grp:first-child{margin-top:-6px}
+.rules h3{margin:0 0 6px;font-family:var(--font-head);font-size:1.05rem;font-weight:700;color:var(--teal)}
+.rules ul{margin:0;padding-inline-start:20px}
+.rules li{margin-bottom:4px}
+.rules .note{font-size:.85rem;color:var(--muted)}
+.hint-line{margin:14px 0 8px;color:var(--muted);font-size:.85rem}
+
+.agree{display:flex;gap:12px;align-items:flex-start;margin:0 0 16px;padding:12px 14px;border:1px solid var(--line);border-radius:11px}
+.agree input{width:22px;height:22px;margin-top:3px;flex:none;accent-color:var(--primary)}
+.agree.locked{opacity:.55}
+.agree label{cursor:pointer}
+
+.btn{border:0;background:var(--primary);color:var(--primary-ink);border-radius:10px;padding:12px 22px;font-weight:600;cursor:pointer;min-height:46px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn:hover:not(:disabled){filter:brightness(1.08)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.ghost{background:none;border:1px solid var(--line);color:var(--ink);font-weight:500;min-height:40px;padding:8px 16px}
+.btn.ghost:hover:not(:disabled){border-color:var(--primary)}
+.btn.sm{min-height:34px;padding:4px 12px;font-size:.85rem}
+.btn.danger{background:none;border:1px solid var(--danger);color:var(--danger);font-weight:500}
+.btn.danger.armed{background:var(--danger);color:var(--surface)}
+.btn.xl{background:var(--green);color:#fff}
+.err{color:var(--danger);background:var(--danger-soft);border-radius:9px;padding:10px 12px;margin-top:12px;font-size:.9rem}
+
+/* panel */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 18px;min-width:0}
+.stat b{display:block;font-family:var(--font-head);font-size:2.3rem;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.stat span{color:var(--muted);font-size:.85rem}
+.stat.c1 b{color:var(--primary)} .stat.c2 b{color:var(--ok)} .stat.c3 b{color:var(--warn)} .stat.c4 b{color:var(--teal)}
+.bars{display:flex;flex-direction:column;gap:8px}
+.bar{display:grid;grid-template-columns:minmax(90px,200px) 1fr 36px;gap:12px;align-items:center;border:0;background:none;padding:4px 6px;border-radius:8px;cursor:pointer;text-align:start;width:100%}
+.bar:hover{background:var(--surface-2)}
+.bar .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar .track{height:12px;background:var(--surface-2);border-radius:6px;overflow:hidden;border:1px solid var(--line)}
+.bar .track i{display:block;height:100%;background:var(--green);border-radius:6px}
+.bar .n{font-variant-numeric:tabular-nums;text-align:end;color:var(--muted)}
+.bar[aria-pressed="true"]{background:var(--surface-2)}
+.bar[aria-pressed="true"] .nm{font-weight:700;color:var(--primary)}
+
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
+.tools input,.tools select{border:1px solid var(--line);background:var(--surface-2);border-radius:9px;padding:8px 12px;min-height:42px;min-width:0;flex:1 1 160px}
+.tools .spacer{flex:1 1 20px}
+.tablebox{overflow-x:auto;border:1px solid var(--line);border-radius:11px}
+table{border-collapse:collapse;width:100%;min-width:680px}
+th,td{padding:11px 14px;text-align:start;border-bottom:1px solid var(--line);white-space:nowrap}
+th{background:var(--surface-2);font-weight:600;font-size:.82rem;color:var(--muted);letter-spacing:.02em}
+tbody tr:hover{background:var(--surface-2)}
+tbody tr:last-child td{border-bottom:0}
+td small{display:block;color:var(--muted);font-family:var(--font-mono);font-size:.78rem}
+td.mono{font-family:var(--font-mono);font-size:.84rem;color:var(--muted)}
+td.acts .btn{margin-inline-end:6px}
+.pill{display:inline-block;padding:1px 11px;border-radius:99px;font-size:.8rem;font-weight:500}
+.pill.ok{background:var(--ok-soft);color:var(--ok)}
+.pill.old{background:var(--warn-soft);color:var(--warn)}
+.pill.none{background:var(--surface-2);color:var(--muted);border:1px solid var(--line)}
+.pill.adm{background:var(--surface-2);color:var(--primary);border:1px solid var(--line);margin-inline-start:8px}
+.empty{padding:28px 16px;text-align:center;color:var(--muted)}
+
+.creds{margin-top:16px;border:1px solid var(--warn);background:var(--warn-soft);border-radius:11px;padding:14px}
+.creds h3{margin:0 0 4px;font-size:1rem}
+.creds p{margin:0 0 10px;font-size:.88rem}
+.creds .tablebox{background:var(--surface)}
+.creds td.mono{color:var(--ink)}
+.creds .acts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+details.pw summary{cursor:pointer;font-weight:500;padding:6px 0}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px}
+
+.toast{position:fixed;inset-inline:0;bottom:calc(16px + env(safe-area-inset-bottom,0px));margin-inline:auto;width:max-content;max-width:calc(100% - 32px);
+  background:var(--ink);color:var(--bg);border-radius:10px;padding:10px 18px;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.show{opacity:1}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (max-width:520px){.brand h1{font-size:1.2rem}.logo-badge img{height:38px}.top{padding:14px 16px}}
+.plist{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:8px}
+.plist li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;border:1px solid var(--line,#e3e6ef);border-radius:10px;background:#fff}
+.plist li.empty{color:#59607a;justify-content:flex-start}
+.chk{display:inline-flex;align-items:center;gap:6px;font-size:14px;color:var(--ink-2,#59607a)}
+.tools input[type=date]{flex:0 1 150px}
+.creds.hist{margin-top:16px}
+@media print{.noprint{display:none!important}.card{box-shadow:none;border:0}.toast{display:none}}
+.card.manage{margin-top:16px}
+
+/* ---------- Depo Stok Takip (stok.js) ---------- */
+.stok .seg{display:flex;border:1px solid var(--line);border-radius:11px;overflow:hidden;margin-bottom:16px}
+.stok .seg button{flex:1;border:0;background:var(--surface-2);padding:12px;font-weight:600;cursor:pointer;color:var(--muted);min-height:48px}
+.stok .seg .seg-out[aria-pressed="true"]{background:var(--danger);color:#fff}
+.stok .seg .seg-in[aria-pressed="true"]{background:var(--green);color:#fff}
+.stok .field input[type=search]{border:1px solid var(--line);background:var(--surface-2);border-radius:9px;padding:10px 12px;width:100%;min-height:44px}
+.stok .row{margin-bottom:16px;align-items:flex-start}
+.stok .row .field input,.stok .row .field select{flex:none}
+.btn.b-out{background:var(--danger);color:#fff}
+.btn.b-in{background:var(--green);color:#fff}
+.card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.card-head .btn{flex:none}
+table.stock{min-width:560px}
+td.num,th.num{text-align:end;font-variant-numeric:tabular-nums}
+td.num b{font-weight:600}
+td .u{color:var(--muted);font-size:.85rem}
+tr.crit td.num b{color:var(--danger)}
+tr.crit td:first-child{box-shadow:inset 4px 0 0 var(--danger)}
+td.wrapcell{white-space:normal;min-width:180px;max-width:320px}
+.pill.k-in{background:var(--ok-soft);color:var(--ok)}
+.pill.k-out{background:var(--danger-soft);color:var(--danger)}
+.pill.k-adj{background:var(--warn-soft);color:var(--warn)}
+.k-in{color:var(--ok);font-weight:600}.k-out{color:var(--danger);font-weight:600}.k-adj{color:var(--warn);font-weight:600}
+.creds.edit{background:var(--surface-2);border-color:var(--primary);margin:0 0 16px}
+.creds.edit .acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.creds.edit .field input{background:var(--surface)}
+.mini-hist{margin-top:16px;font-size:.88rem}
+.mini-hist ul{list-style:none;margin:6px 0 0;padding:0}
+.mini-hist li{padding:6px 0;border-top:1px solid var(--line)}
+.mini-hist li small{display:inline;margin-inline-start:8px;color:var(--muted)}
+@media (max-width:520px){.stok .row .field{flex-basis:100%}.tools .btn{flex:1 1 auto}}
+
+
+/* ================= WOVATEK marka teması =================
+   Lacivert başlık bandı ve sekmeler, sarı vurgu çizgileri ve çıkış,
+   yeşil giriş ve olumlu durumlar, beyaz kartlar. */
+body{border-top:6px solid var(--leaf)}
+body:has(.auth){background:var(--navy)}
+body:has(.auth) .auth{box-shadow:0 24px 60px rgba(0,0,0,.25);border:0;border-top:6px solid var(--sun)}
+
+.top{background:var(--navy);border:0;color:var(--white);padding:18px 22px}
+.top::before,.top::after{background:var(--sun)}
+.top .logo-badge.nav{background:none;border:0;padding:0}
+.top .logo-badge.nav img{height:52px}
+.brand h1{color:var(--white);font-weight:800}
+.brand p{color:rgba(255,255,255,.78)}
+.top .who{color:rgba(255,255,255,.78)}
+.top .who b{color:var(--white)}
+.top .btn.ghost{color:var(--white);border-color:rgba(255,255,255,.45)}
+.top .btn.ghost:hover:not(:disabled){border-color:var(--sun);color:var(--sun)}
+
+.tabs{border:0;box-shadow:0 1px 0 var(--line)}
+.tabs button{font-weight:600;color:var(--muted)}
+.tabs button[aria-selected="true"]{background:var(--navy);color:var(--white);box-shadow:inset 0 -4px 0 var(--sun)}
+
+.card{border:0;box-shadow:0 1px 2px rgba(13,52,128,.06),0 0 0 1px var(--line)}
+.card h2{color:var(--navy);font-weight:800}
+
+.btn{background:var(--navy);color:var(--white)}
+.btn.xl{background:var(--leaf);color:var(--white)}
+.btn.ghost{color:var(--navy)}
+.btn.ghost:hover:not(:disabled){border-color:var(--navy);background:var(--navy-soft)}
+.btn.danger{border-color:var(--navy);color:var(--navy)}
+.btn.danger.armed{background:var(--navy);color:var(--sun)}
+.err{background:var(--sun-soft);color:var(--navy);border-left:4px solid var(--sun);font-weight:500}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.field input:focus,.field textarea:focus,.field select:focus{border-color:var(--navy);box-shadow:0 0 0 3px var(--navy-soft);outline:0}
+
+.stat{border:0;box-shadow:0 0 0 1px var(--line);border-top:5px solid var(--navy)}
+.stat b{color:var(--navy)!important;font-weight:800}
+.stat.c2{border-top-color:var(--leaf)}
+.stat.c3{border-top-color:var(--sun);background:var(--sun-soft)}
+.stat.c4{border-top-color:var(--navy-90)}
+
+.status.ok{background:var(--leaf-soft);border-color:var(--leaf)}
+.status.ok .dot{background:var(--leaf)}
+.status.old{background:var(--sun-soft);border-color:var(--sun)}
+.status.old .dot{background:var(--sun)}
+.pill.ok{background:var(--leaf);color:var(--white)}
+.pill.old{background:var(--sun);color:var(--navy)}
+.pill.adm{color:var(--navy)}
+.bar .track i,.meter i{background:var(--leaf)}
+.rules .grp{background:var(--navy);box-shadow:inset 0 -3px 0 var(--sun)}
+.rules h3{color:var(--navy)}
+th{background:var(--navy-soft);color:var(--navy)}
+tbody tr:hover{background:var(--surface-2)}
+.creds{border-color:var(--sun);background:var(--sun-soft)}
+
+/* stok */
+.stok .seg{border:0;box-shadow:0 0 0 1px var(--line)}
+.stok .seg .seg-out[aria-pressed="true"]{background:var(--sun);color:var(--navy)}
+.stok .seg .seg-in[aria-pressed="true"]{background:var(--leaf);color:var(--white)}
+.btn.b-out{background:var(--sun);color:var(--navy)}
+.btn.b-in{background:var(--leaf);color:var(--white)}
+tr.crit td{background:var(--sun-soft)}
+tr.crit td:first-child{box-shadow:inset 5px 0 0 var(--sun)}
+tr.crit td.num b{color:var(--navy)}
+tr.crit td:first-child::after{content:"Kritik";display:inline-block;margin-inline-start:8px;padding:0 8px;border-radius:99px;background:var(--sun);color:var(--navy);font-size:.72rem;font-weight:700;vertical-align:middle}
+.pill.k-in{background:var(--leaf);color:var(--white)}
+.pill.k-out{background:var(--sun);color:var(--navy)}
+.pill.k-adj{background:var(--navy);color:var(--white)}
+.k-in{color:var(--leaf)}.k-out{color:var(--navy)}.k-adj{color:var(--navy)}
+.creds.edit{background:var(--navy-soft);border-color:var(--navy)}
+.toast{background:var(--navy);color:var(--white);box-shadow:0 0 0 2px var(--sun)}
+
+/* ================= Depo Stok: okunaklı renkli tablolar ve düğmeler ================= */
+:root{--red:#d93a3a;--red-soft:#fde8e8;--red-ink:#a31f1f;--blue-soft:#eaf1fd;--green-ink:#087a41}
+table.colored{border-collapse:separate;border-spacing:0}
+table.colored thead th{background:var(--navy);color:#fff;font-size:.78rem;text-transform:uppercase;letter-spacing:.05em;padding:13px 14px;border-bottom:3px solid var(--sun);position:sticky;top:0;z-index:2}
+table.colored td{padding:12px 14px;border-bottom:1px solid #e3eaf6;font-size:.95rem}
+table.colored tbody tr.odd td{background:#fff}
+table.colored tbody tr.even td{background:var(--blue-soft)}
+table.colored tbody tr:hover td{background:#fff3b0}
+table.colored td.pname{font-weight:600;color:var(--navy)}
+table.colored td.pname small{font-family:var(--font-ui);font-size:.76rem;font-weight:500;color:var(--muted);margin-top:2px}
+table.colored .tablebox,.tablebox:has(table.colored){max-height:70vh;overflow:auto}
+
+/* kategori başlık satırı */
+tr.catrow td{background:linear-gradient(90deg,var(--navy-soft),#fff)!important;padding:10px 14px;border-top:2px solid var(--navy);border-bottom:1px solid var(--line)}
+tr.catrow em{margin-inline-start:10px;font-style:normal;font-size:.8rem;color:var(--muted)}
+.cat{display:inline-block;padding:2px 12px;border-radius:99px;font-size:.8rem;font-weight:700;line-height:1.6;font-family:var(--font-ui)}
+.cat-0{background:#dbe7ff;color:#173d99}.cat-1{background:#d9f3e4;color:#0b6b3a}.cat-2{background:#ffe9c7;color:#8a4b00}
+.cat-3{background:#f0e1ff;color:#5b25a0}.cat-4{background:#ffdede;color:#a31f1f}.cat-5{background:#d6f3f6;color:#0a6471}
+.cat-6{background:#fff1b8;color:#6e5600}.cat-7{background:#e4e7ee;color:#3a4565}
+td.pname small .cat{font-size:.72rem;padding:0 9px}
+
+/* stok miktarı rozeti */
+.qty{display:inline-block;min-width:3.2em;padding:3px 12px;border-radius:9px;font-weight:800;font-size:1.05rem;text-align:center;font-variant-numeric:tabular-nums}
+.qty.good{background:var(--leaf-soft);color:var(--green-ink)}
+.qty.low{background:var(--sun);color:var(--navy)}
+.qty.zero{background:var(--red-soft);color:var(--red-ink)}
+tr.crit td,tr.crit.odd td,tr.crit.even td{background:#fff8d6!important}
+tr.crit td:first-child{box-shadow:inset 6px 0 0 var(--red)}
+tr.crit td:first-child::after{background:var(--red);color:#fff}
+
+/* satır düğmeleri */
+td.acts{white-space:nowrap}
+td.acts .btn{margin-inline-end:6px;min-height:38px;padding:6px 14px;font-weight:700;border:0}
+.btn.act-out{background:var(--red-soft);color:var(--red-ink);box-shadow:inset 0 0 0 1.5px #f0b4b4}
+.btn.act-out:hover:not(:disabled){background:var(--red);color:#fff;box-shadow:none}
+.btn.act-in{background:var(--leaf-soft);color:var(--green-ink);box-shadow:inset 0 0 0 1.5px #a6dcc0}
+.btn.act-in:hover:not(:disabled){background:var(--leaf);color:#fff;box-shadow:none}
+.btn.act-edit{background:var(--navy-soft);color:var(--navy);box-shadow:inset 0 0 0 1.5px #b9c8e6}
+.btn.act-edit:hover:not(:disabled){background:var(--navy);color:#fff;box-shadow:none}
+
+/* ana form düğmeleri ve seçici */
+.stok .seg{border-radius:12px;box-shadow:0 0 0 1px var(--line)}
+.stok .seg button{font-size:1.05rem;min-height:54px}
+.stok .seg .seg-out[aria-pressed="true"]{background:var(--red);color:#fff}
+.stok .seg .seg-out:not([aria-pressed="true"]):hover{background:var(--red-soft);color:var(--red-ink)}
+.stok .seg .seg-in:not([aria-pressed="true"]):hover{background:var(--leaf-soft);color:var(--green-ink)}
+.btn.b-out{background:var(--red);color:#fff}
+.btn.b-in{background:var(--leaf);color:#fff}
+.btn.b-out,.btn.b-in{min-height:52px;font-size:1.05rem;padding-inline:30px;box-shadow:0 3px 0 rgba(0,0,0,.18)}
+.btn.b-out:hover:not(:disabled),.btn.b-in:hover:not(:disabled){filter:brightness(1.07)}
+.card-head .btn:not(.ghost){background:var(--leaf);color:#fff}
+.tools .btn.ghost{background:var(--navy-soft);border-color:transparent;color:var(--navy);font-weight:700}
+
+/* hareketler tablosu */
+.moves tr.mv-in td:first-child{box-shadow:inset 6px 0 0 var(--leaf)}
+.moves tr.mv-out td:first-child{box-shadow:inset 6px 0 0 var(--red)}
+.moves tr.mv-adj td:first-child{box-shadow:inset 6px 0 0 var(--navy)}
+.pill.k-in{background:var(--leaf);color:#fff}
+.pill.k-out{background:var(--red);color:#fff}
+.pill.k-adj{background:var(--navy);color:#fff}
+b.k-in,.k-in{color:var(--green-ink)}b.k-out,.k-out{color:var(--red-ink)}b.k-adj,.k-adj{color:var(--navy)}
+td.num b.k-in,td.num b.k-out{font-size:1.05rem;font-weight:800}
+.stat.c3{background:var(--sun-soft)}
+
+/* ---------- Hatırlatma ---------- */
+.rmlist{display:grid;gap:10px;margin-top:12px}
+.rmrow{display:grid;grid-template-columns:minmax(160px,1.2fr) auto minmax(220px,1fr);gap:12px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-left:6px solid var(--sun);border-radius:11px;background:#fff}
+.rmrow.done{border-left-color:var(--leaf);background:var(--leaf-soft)}
+.rmname small{display:block;color:var(--muted);font-size:.8rem}
+.rmact{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.rmact .btn{min-height:38px;padding:6px 14px;font-weight:700;text-decoration:none}
+.rmphone{display:flex;gap:6px}
+.rmphone input{flex:1;min-width:0;border:1px solid var(--line);background:var(--surface-2);border-radius:9px;padding:8px 10px;min-height:38px}
+.btn.act-wa{background:#25d366;color:#053b1c;border:0}
+.btn.act-wa:hover:not(:disabled){background:#1ebe5a}
+#rm-msg{width:100%;border:1px solid var(--line);background:var(--surface-2);border-radius:9px;padding:10px 12px;font:inherit;resize:vertical}
+@media (max-width:760px){.rmrow{grid-template-columns:1fr}}
+.plist li select{margin-left:auto;max-width:170px}
+.plist li span{flex:1}
