@@ -348,3 +348,5 @@ td.num b.k-in,td.num b.k-out{font-size:1.05rem;font-weight:800}
 .btn.act-wa:hover:not(:disabled){background:#1ebe5a}
 #rm-msg{width:100%;border:1px solid var(--line);background:var(--surface-2);border-radius:9px;padding:10px 12px;font:inherit;resize:vertical}
 @media (max-width:760px){.rmrow{grid-template-columns:1fr}}
+.plist li select{margin-left:auto;max-width:170px}
+.plist li span{flex:1}

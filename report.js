@@ -59,7 +59,7 @@ if (!window.API || !API.configured) {
         h('td', {}, u.ack ? u.ack.workplace : '—'),
         h('td', {}, h('span', { class: 'st ' + st(u) }, LABEL[st(u)])),
         h('td', {}, u.ack ? fmt(u.ack.at) : '—'),
-        h('td', {}, u.ack ? 'v' + u.ack.version : '—'));
+        h('td', {}, u.ack ? API.ruleLabel(u.ack.version) : '—'));
     });
 
     var parts = [

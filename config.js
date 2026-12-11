@@ -12,5 +12,7 @@ window.APP_CONFIG = {
   // Çalışanlar yalnızca kullanıcı adıyla giriş yapar (örn. ahmet.y). Sistem bunu arka planda
   // ahmet.y@ALAN-ADI biçiminde bir e-postaya çevirir. Gerçek bir e-posta kutusu gerekmez.
   // Şirketinizin gerçek alan adını yazın (örn. wovatek.com.tr). Sonradan DEĞİŞTİRMEYİN.
-  loginDomain: 'mail.com'
+ 
+  loginDomain: 'mail.com',
+telegramBot: 'wovatek_isg_bot'
 };

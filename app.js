@@ -151,24 +151,54 @@ function renderMine(root) {
     S.places.map(function (p) { return h('option', { value: p.name }, p.name); }), h('option', { value: OTHER }, 'Diğer (listede yok)'));
   var wpIn_wrap = h('div', { class: 'field' }, h('label', { for: 'f-wp' }, 'Çalışma yeri adı'), wpIn);
   var hasList = S.places.length > 0;
+  var KINDS = ['saha', 'ofis', 'depo'];
+  var kindSel = h('select', { id: 'f-kind' }, h('option', { value: '' }, 'Seçiniz…'),
+    KINDS.map(function (k) { return h('option', { value: k }, { saha: 'Saha / şantiye', ofis: 'Ofis', depo: 'Depo / ardiye' }[k]); }));
+  var kindWrap = field('f-kind', 'Çalışma yeri türü', kindSel, 'Kurallar seçtiğiniz türe göre gösterilir.');
+  function curKind() {
+    if (hasList && wpSelect.value && wpSelect.value !== OTHER) {
+      var p = S.places.filter(function (x) { return x.name === wpSelect.value; })[0];
+      return p ? p.kind : '';
+    }
+    return kindSel.value;
+  }
   function wpValue() { return norm(!hasList || wpSelect.value === OTHER ? wpIn.value : wpSelect.value); }
-  function wpShow() { wpIn_wrap.hidden = hasList && wpSelect.value !== OTHER; }
+  function wpShow() { var o = !hasList || wpSelect.value === OTHER; wpIn_wrap.hidden = !o; kindWrap.hidden = !o; }
   if (u.ack) {
     var inList = S.places.some(function (p) { return p.name === u.ack.workplace; });
     if (hasList && inList) wpSelect.value = u.ack.workplace;
     else { wpIn.value = u.ack.workplace; if (hasList) wpSelect.value = OTHER; }
   }
+  if (u.ack) { var kk = String(u.ack.version).split('|')[1]; if (kk) kindSel.value = kk; }
   wpShow();
   var meter = h('i');
   var box = h('div', { class: 'rules', tabindex: '0', role: 'region', 'aria-label': 'İş sağlığı ve güvenliği kuralları' });
-  rules.sections.forEach(function (s) {
-    if (s.group) box.append(h('h2', { class: 'grp' }, s.group));
-    box.append(h('section', {}, h('h3', {}, s.title), h('ul', {}, s.items.map(function (x) { return h('li', {}, x); }))));
-  });
-  box.append(h('p', { class: 'note' }, rules.note));
   var chk = h('input', { type: 'checkbox', id: 'f-agree', disabled: true });
-  var agree = h('div', { class: 'agree locked' }, chk,
-    h('label', { for: 'f-agree' }, rules.agreeText || 'Yukarıdaki kuralları okudum, anladım ve uymayı kabul ediyorum.'));
+  var agreeLbl = h('label', { for: 'f-agree' });
+  var agree = h('div', { class: 'agree locked' }, chk, agreeLbl);
+  var verEl = h('span', { class: 'ver' });
+  var shownKind = null;
+  function drawRules() {
+    var k = curKind();
+    if (k === shownKind) return;
+    shownKind = k; read = false; chk.checked = false; chk.disabled = true; agree.classList.add('locked');
+    hint.textContent = 'Onay kutusunu etkinleştirmek için kuralların sonuna kadar kaydırın.';
+    clear(box); box.scrollTop = 0;
+    if (!k) { box.append(h('p', { class: 'note' }, 'Önce çalışma yerinizi (ve türünü) seçin; o yere ait kurallar burada görünecek.')); verEl.textContent = ''; agreeLbl.textContent = ''; meter.style.width = '0'; return; }
+    var prof = (rules.profiles && rules.profiles[k]) || {};
+    var shown = 0;
+    rules.sections.forEach(function (s) {
+      if (s['for'] && s['for'].indexOf(k) < 0) return;
+      var g = (s.groups && s.groups[k]) || s.group;
+      if (g) box.append(h('h2', { class: 'grp' }, g));
+      box.append(h('section', {}, h('h3', {}, s.title), h('ul', {}, s.items.map(function (x) { return h('li', {}, x); }))));
+      shown++;
+    });
+    box.append(h('p', { class: 'note' }, prof.note || rules.note || ''));
+    agreeLbl.textContent = prof.agreeText || rules.agreeText || 'Yukarıdaki kuralları okudum, anladım ve uymayı kabul ediyorum.';
+    verEl.textContent = API.ruleLabel(rules.version + '|' + k);
+    requestAnimationFrame(check);
+  }
   var hint = h('p', { class: 'hint-line' }, 'Onay kutusunu etkinleştirmek için kuralların sonuna kadar kaydırın.');
   var errEl = h('div');
   var btn = h('button', { class: 'btn xl', type: 'button', disabled: true });
@@ -183,7 +213,7 @@ function renderMine(root) {
       h('span', {}, u.ack ? 'Çalışma yeri: ' + u.ack.workplace + ' · Son onay: ' + fmt(u.ack.at) : 'Çalışma yerinizi yazın, kuralları okuyun ve onaylayın. Onay her gün yenilenir.')));
     btn.textContent = u.ack ? 'Bugünkü onayı ver' : 'Onaylıyorum ve kaydet';
   }
-  function sync() { btn.disabled = !(read && chk.checked && wpValue().length >= 2); }
+  function sync() { btn.disabled = !(curKind() && read && chk.checked && wpValue().length >= 2); }
   function check() {
     var max = box.scrollHeight - box.clientHeight;
     meter.style.width = (max <= 8 ? 100 : Math.min(100, Math.round(box.scrollTop / max * 100))) + '%';
@@ -195,17 +225,44 @@ function renderMine(root) {
   }
   box.addEventListener('scroll', check);
   wpIn.addEventListener('input', sync);
-  wpSelect.addEventListener('change', function () { wpShow(); if (wpSelect.value === OTHER) wpIn.focus(); sync(); });
+  kindSel.addEventListener('change', function () { drawRules(); sync(); });
+  wpSelect.addEventListener('change', function () { wpShow(); drawRules(); if (wpSelect.value === OTHER) wpIn.focus(); sync(); });
   chk.addEventListener('change', sync);
   btn.addEventListener('click', function () {
     clear(errEl); btn.disabled = true;
-    API.acknowledge(wpValue(), S.version)
+    API.acknowledge(wpValue(), S.version + '|' + curKind())
       .then(function () { return API.me(); })
       .then(function (me) { if (me) { S.user = u = me; } chk.checked = false; paint(); toast('Onayınız kaydedildi'); })
       .catch(function (x) { errEl.append(errBox(x.message)); })
       .then(sync);
   });
 
+  function tgCard() {
+    var box = h('div', { class: 'card', hidden: true });
+    var bot = (window.APP_CONFIG && window.APP_CONFIG.telegramBot) || (window.ISG_CONFIG && window.ISG_CONFIG.telegramBot) || '';
+    function draw(linked) {
+      clear(box);
+      if (linked === null || !bot) { box.hidden = true; return; }
+      box.hidden = false;
+      box.append(h('h2', {}, 'Telegram Hatırlatması'));
+      if (linked) {
+        box.append(h('p', { class: 'sub' }, '✅ Telegram bağlı. Günlük onayı vermediğinizde bot size hatırlatma gönderir.'),
+          h('button', { class: 'btn ghost sm', type: 'button', onclick: function () { API.tgUnlink().then(function () { toast('Bağlantı kaldırıldı'); draw(false); }).catch(function (x) { toast(x.message); }); } }, 'Bağlantıyı kaldır'));
+      } else {
+        var out = h('div');
+        box.append(h('p', { class: 'sub' }, 'Hatırlatmayı Telegram’dan ücretsiz almak için kod alın ve bota gönderin.'),
+          h('button', { class: 'btn sm', type: 'button', onclick: function () {
+            API.tgCode().then(function (c) {
+              clear(out).append(h('p', {}, '1) ', h('a', { href: 'https://t.me/' + bot + '?start=' + c, target: '_blank', rel: 'noopener' }, 'Botu aç (@' + bot + ')'), ' ve «Başlat» düğmesine basın.'),
+                h('p', {}, 'Olmazsa bota şunu yazın: ', h('b', { class: 'mono' }, '/start ' + c)),
+                h('button', { class: 'btn ghost sm', type: 'button', onclick: function () { API.tgStatus().then(function (l) { if (l) { toast('Bağlandı'); draw(true); } else toast('Henüz bağlanmadı'); }); } }, 'Bağlandı mı? Kontrol et'));
+            }).catch(function (x) { clear(out).append(errBox(x.message)); });
+          } }, 'Kod al'), out);
+      }
+    }
+    API.tgStatus().then(draw, function () { box.hidden = true; });
+    return box;
+  }
   var pwCur = h('input', { type: 'password', id: 'p-cur', autocomplete: 'current-password' });
   var pwNew = h('input', { type: 'password', id: 'p-new', autocomplete: 'new-password' });
   var pwErr = h('div');
@@ -218,14 +275,15 @@ function renderMine(root) {
 
   root.append(h('div', { class: 'wrap' }, statusEl,
     h('div', { class: 'card' }, h('h2', {}, 'Çalışma Yeri'), h('p', { class: 'sub' }, 'Yönetici panelinde görünür.'),
-      hasList ? field('f-wpsel', 'Çalışma yeriniz', wpSelect, 'Listede yoksa «Diğer» seçip adını yazın.') : null, wpIn_wrap),
+      hasList ? field('f-wpsel', 'Çalışma yeriniz', wpSelect, 'Listede yoksa «Diğer» seçip adını yazın.') : null, wpIn_wrap, kindWrap),
     h('div', { class: 'card' },
-      h('div', { class: 'rules-head' }, h('b', {}, 'İSG Kuralları ve Talimatlar'), h('span', { class: 'ver' }, 'v' + rules.version)),
+      h('div', { class: 'rules-head' }, h('b', {}, 'İSG Kuralları ve Talimatlar'), verEl),
       h('div', { class: 'meter' }, meter), box, hint, agree, btn, errEl),
+    tgCard(),
     h('div', { class: 'card' }, h('details', { class: 'pw' }, h('summary', {}, 'Şifreyi değiştir'),
       h('div', { class: 'row' }, field('p-cur', 'Mevcut şifre', pwCur), field('p-new', 'Yeni şifre', pwNew)),
       h('div', { class: 'hint-line' }, 'En az 8 karakter.'), pwBtn, pwErr))));
-  paint();
+  drawRules(); paint();
   requestAnimationFrame(check);
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(check);
 }
@@ -320,7 +378,7 @@ function renderDash(root) {
     API.history().then(function (all) {
       var rows = all.filter(function (x) { return x.user_id === u.id; }).slice(0, 100);
       var tb = h('tbody');
-      rows.forEach(function (x) { tb.append(h('tr', {}, h('td', { class: 'mono' }, fmt(x.agreed_at)), h('td', {}, x.workplace), h('td', { class: 'mono' }, 'v' + x.version))); });
+      rows.forEach(function (x) { tb.append(h('tr', {}, h('td', { class: 'mono' }, fmt(x.agreed_at)), h('td', {}, x.workplace), h('td', { class: 'mono' }, API.ruleLabel(x.version)))); });
       clear(histBox).append(h('div', { class: 'creds hist' },
         h('h3', {}, u.name + ' — onay geçmişi (' + rows.length + (rows.length === 100 ? '+' : '') + ')'),
         rows.length ? h('div', { class: 'tablebox' }, h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Tarih'), h('th', {}, 'Çalışma Yeri'), h('th', {}, 'Sürüm'))), tb)) : h('p', {}, 'Bu çalışan henüz onay vermemiş.'),
@@ -489,7 +547,7 @@ function renderRemind(root) {
       var call = u.phone ? h('a', { class: 'btn sm act-edit', href: 'tel:+' + u.phone }, 'Ara') : null;
       list.append(h('div', { class: 'rmrow' + (REMINDED[u.id] ? ' done' : '') },
         h('div', { class: 'rmname' }, h('b', {}, u.name), h('small', {}, (u.ack ? 'Son yer: ' + u.ack.workplace + ' · ' : 'Hiç onay yok · ') + (REMINDED[u.id] ? '✓ hatırlatma açıldı' : ''))),
-        h('div', { class: 'rmact' }, pill(status(u)), wa, sms, call),
+        h('div', { class: 'rmact' }, pill(status(u)), u.tg ? h('span', { class: 'pill', title: 'Telegram bağlı' }, '✈ Telegram') : null, wa, sms, call),
         h('div', { class: 'rmphone' }, phone, saveBtn)));
     });
   }
@@ -505,11 +563,18 @@ function renderRemind(root) {
     (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { toast('Mesaj kopyalandı, grup sohbetine yapıştırın'); }, function () { toast('Kopyalanamadı'); });
   } }, 'Mesajı kopyala (grup için)');
   var resetBtn = h('button', { class: 'btn ghost sm', type: 'button', onclick: function () { msg.value = DEFAULT; msg.dispatchEvent(new Event('input')); } }, 'Varsayılan mesaj');
+  var tgBtn = h('button', { class: 'btn sm', type: 'button', onclick: function () {
+    var ids = pending().filter(function (u) { return u.tg; }).map(function (u) { return u.id; });
+    if (!ids.length) { toast('Telegram bağlı ve onay vermemiş kimse yok'); return; }
+    tgBtn.disabled = true;
+    API.sendReminders(ids).then(function (r) { toast(r.sent + ' kişiye Telegram hatırlatması gönderildi' + (r.failed ? ', ' + r.failed + ' başarısız' : '')); })
+      .catch(function (x) { toast(x.message); }).then(function () { tgBtn.disabled = false; });
+  } }, 'Telegram ile otomatik gönder');
   root.append(h('div', { class: 'wrap' }, h('div', { class: 'card' },
     h('h2', {}, 'Hatırlatma'),
     h('p', { class: 'sub' }, 'Bugün onay vermeyenlere WhatsApp veya SMS ile hatırlatma gönderin. Düğmeye basınca mesaj hazır olarak açılır; gönderme tuşuna siz basarsınız. {ad} yerine kişinin adı yazılır.'),
     h('div', { class: 'field' }, h('label', { for: 'rm-msg' }, 'Mesaj'), msg),
-    h('div', { class: 'tools noprint' }, wpSel, copyBtn, resetBtn),
+    h('div', { class: 'tools noprint' }, wpSel, tgBtn, copyBtn, resetBtn),
     info, err, list)));
   API.listEmployees().then(function (l) { all = l.filter(function (u) { return !u.isOwner; }); drawWp(); draw(); })
     .catch(function (x) { err.append(errBox(x.message)); });
@@ -520,6 +585,7 @@ function renderPlaces(root) {
   var name = h('input', { type: 'text', id: 'w-name', maxlength: '80', autocomplete: 'off', placeholder: 'Örn: Gebze GES Sahası' });
   var err = h('div');
   var addBtn = h('button', { class: 'btn', type: 'submit' }, 'Ekle');
+  var kindNew = h('select', { id: 'w-kind', 'aria-label': 'Tür' }, [['saha', 'Saha / şantiye'], ['ofis', 'Ofis'], ['depo', 'Depo / ardiye']].map(function (k) { return h('option', { value: k[0] }, k[1]); }));
   function draw() {
     clear(list);
     if (!S.places.length) list.append(h('li', { class: 'empty' }, 'Henüz çalışma yeri yok. Çalışanlar adı elle yazar.'));
@@ -531,7 +597,10 @@ function renderPlaces(root) {
         clearTimeout(t); del.disabled = true;
         API.deleteWorkplace(p.id).then(reload).catch(function (x) { toast(x.message); del.disabled = false; });
       });
-      list.append(h('li', {}, h('span', {}, p.name), del));
+      var ks = h('select', { class: 'sm', 'aria-label': p.name + ' türü' }, [['saha', 'Saha / şantiye'], ['ofis', 'Ofis'], ['depo', 'Depo / ardiye']].map(function (k) { return h('option', { value: k[0] }, k[1]); }));
+      ks.value = p.kind || 'saha';
+      ks.addEventListener('change', function () { API.updateWorkplaceKind(p.id, ks.value).then(function () { p.kind = ks.value; toast('Tür güncellendi'); }).catch(function (x) { toast(x.message); ks.value = p.kind || 'saha'; }); });
+      list.append(h('li', {}, h('span', {}, p.name), ks, del));
     });
   }
   function reload() { return API.listWorkplaces().then(function (l) { S.places = l; draw(); }); }
@@ -540,9 +609,9 @@ function renderPlaces(root) {
     h('p', { class: 'sub' }, 'Buraya eklediğiniz yerler çalışanların onay ekranında liste olarak görünür. Listede olmayan yer için çalışan «Diğer» seçip adı yazar.'),
     h('form', { class: 'row', onsubmit: function (e) {
       e.preventDefault(); clear(err); addBtn.disabled = true;
-      API.addWorkplace(norm(name.value)).then(function () { name.value = ''; return reload(); })
+      API.addWorkplace(norm(name.value), kindNew.value).then(function () { name.value = ''; return reload(); })
         .catch(function (x) { err.append(errBox(x.message)); }).then(function () { addBtn.disabled = false; });
-    } }, name, addBtn), err, list)));
+    } }, name, kindNew, addBtn), err, list)));
   reload().catch(function (x) { err.append(errBox(x.message)); });
 }
 

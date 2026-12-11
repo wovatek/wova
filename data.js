@@ -45,7 +45,7 @@
   }
   function toUser(p, a) {
     return {
-      id: p.id, name: p.name, username: p.username, role: p.role, createdAt: p.created_at, phone: p.phone || '',
+      id: p.id, name: p.name, username: p.username, role: p.role, createdAt: p.created_at, phone: p.phone || '', tg: !!p.tg_chat_id,
       ack: a ? { workplace: a.workplace, version: a.version, at: a.agreed_at } : null
     };
   }
@@ -70,10 +70,19 @@
   /* Onay yalnızca verildiği gün ve güncel kural sürümü için geçerlidir. */
   function ackStatus(u, ver) {
     if (!u.ack) return 'none';
-    return (u.ack.version === ver && dayKey(u.ack.at) === dayKey(new Date().toISOString())) ? 'ok' : 'old';
+    return (String(u.ack.version).split('|')[0] === ver && dayKey(u.ack.at) === dayKey(new Date().toISOString())) ? 'ok' : 'old';
+  }
+
+  /* Onay sürümü "tarih|tür" biçimindedir (örn. 2026-12-01|ofis). */
+  var KIND_TR = { saha: 'Saha', ofis: 'Ofis', depo: 'Depo' };
+  function ruleLabel(v) {
+    var p = String(v == null ? '' : v).split('|');
+    return 'v' + p[0] + (p[1] ? ' · ' + (KIND_TR[p[1]] || p[1]) : '');
   }
 
   window.API = {
+    ruleLabel: ruleLabel,
+    KIND_TR: KIND_TR,
     configured: configured,
     ackStatus: ackStatus,
     dayKey: dayKey,
@@ -128,11 +137,19 @@
     },
 
     listWorkplaces: function () {
-      return client().then(function (c) { return c.from('workplaces').select('id,name').order('name'); })
-        .then(function (r) { if (r.error) throw r.error; return r.data || []; });
+      return client().then(function (c) {
+        return c.from('workplaces').select('id,name,kind').order('name').then(function (r) {
+          if (r.error && r.error.code === '42703') return c.from('workplaces').select('id,name').order('name'); // kind sütunu henüz yok
+          return r;
+        });
+      }).then(function (r) { if (r.error) throw r.error; return (r.data || []).map(function (p) { p.kind = p.kind || 'saha'; return p; }); });
     },
-    addWorkplace: function (name) {
-      return client().then(function (c) { return c.from('workplaces').insert({ name: name }); }).then(function (r) {
+    updateWorkplaceKind: function (id, kind) {
+      return client().then(function (c) { return c.from('workplaces').update({ kind: kind }).eq('id', id); })
+        .then(function (r) { if (r.error) throw friendly(r.error, 'Tür değiştirilemedi. supabase/workplaces.sql dosyasını çalıştırın.'); });
+    },
+    addWorkplace: function (name, kind) {
+      return client().then(function (c) { return c.from('workplaces').insert({ name: name, kind: kind || 'saha' }); }).then(function (r) {
         if (r.error) {
           if (r.error.code === '23505') throw new Error('Bu çalışma yeri zaten listede');
           if (r.error.code === '23514') throw new Error('Ad 2-80 karakter olmalı');
@@ -175,6 +192,29 @@
     },
 
     /* ----- yönetici ----- */
+    tgStatus: function () {
+      return client().then(function (c) { return c.rpc('tg_status'); }).then(function (r) {
+        if (r.error) { if (r.error.code === 'PGRST202' || r.error.code === '42883') return null; throw friendly(r.error, 'Telegram durumu okunamadı'); }
+        return !!r.data;
+      });
+    },
+    tgCode: function () {
+      return client().then(function (c) { return c.rpc('tg_link_code'); }).then(function (r) {
+        if (r.error) throw friendly(r.error, 'Kod üretilemedi. supabase/telegram.sql çalıştırıldı mı?');
+        return r.data;
+      });
+    },
+    tgUnlink: function () {
+      return client().then(function (c) { return c.rpc('tg_unlink'); }).then(function (r) { if (r.error) throw friendly(r.error, 'Bağlantı kaldırılamadı'); });
+    },
+    sendReminders: function (ids) {
+      return client().then(function (c) { return c.functions.invoke('send-reminders', { body: { ids: ids || null } }); }).then(function (r) {
+        if (!r.error) return r.data;
+        var ctx = r.error.context;
+        if (ctx && typeof ctx.json === 'function') return ctx.json().then(function (j) { throw new Error((j && j.error) || 'Gönderilemedi'); }, function () { throw new Error('Gönderilemedi. send-reminders işlevi kurulu mu?'); });
+        throw new Error('Gönderilemedi. send-reminders işlevi kurulu mu?');
+      });
+    },
     setPhone: function (id, phone) {
       return client().then(function (c) { return c.rpc('admin_set_phone', { p_user: id, p_phone: phone || '' }); }).then(function (r) {
         if (r.error) {
@@ -187,10 +227,14 @@
     listEmployees: function () {
       return client().then(function (c) {
         return Promise.all([
-          fetchAll(function () { return c.from('profiles').select('id,name,username,role,created_at,phone').order('name'); })
-            .catch(function (e) { // phones.sql henüz çalıştırılmadıysa telefonsuz oku
-              if (e && (e.code === '42703' || /phone/.test(String(e.message || '')))) return fetchAll(function () { return c.from('profiles').select('id,name,username,role,created_at').order('name'); });
-              throw e;
+          fetchAll(function () { return c.from('profiles').select('id,name,username,role,created_at,phone,tg_chat_id').order('name'); })
+            .catch(function (e) { // telegram.sql / phones.sql henüz çalıştırılmadıysa eksik sütunsuz oku
+              if (!(e && (e.code === '42703' || /phone|tg_chat_id/.test(String(e.message || ''))))) throw e;
+              return fetchAll(function () { return c.from('profiles').select('id,name,username,role,created_at,phone').order('name'); })
+                .catch(function (e2) {
+                  if (e2 && (e2.code === '42703' || /phone/.test(String(e2.message || '')))) return fetchAll(function () { return c.from('profiles').select('id,name,username,role,created_at').order('name'); });
+                  throw e2;
+                });
             }),
           fetchAll(function () { return c.from('latest_ack').select('user_id,workplace,version,agreed_at').order('user_id'); })
         ]);

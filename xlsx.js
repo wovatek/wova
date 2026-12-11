@@ -85,7 +85,7 @@
     ];
     users.forEach(function (u) {
       rows1.push([u.name, u.username, u.role === 'admin' ? 'Yönetici' : 'Çalışan', u.ack ? u.ack.workplace : '',
-        STATUS_TR[statusOf(u, ver)], u.ack ? fmtDate(u.ack.at) : '', u.ack ? u.ack.version : '']);
+        STATUS_TR[statusOf(u, ver)], u.ack ? fmtDate(u.ack.at) : '', u.ack ? window.API.ruleLabel(u.ack.version) : '']);
     });
 
     var groups = {};
@@ -101,7 +101,7 @@
     var rows3 = [[{ v: 'Onay Geçmişi (her onay ayrı satırdır)', s: 2 }], [], [], H(['Ad Soyad', 'Kullanıcı Adı', 'Çalışma Yeri', 'Onay Tarihi', 'Kural Sürümü'])];
     (opt.history || []).forEach(function (h) {
       var u = byId[h.user_id]; if (!u) return;
-      rows3.push([u.name, u.username, h.workplace, fmtDate(h.agreed_at), h.version]);
+      rows3.push([u.name, u.username, h.workplace, fmtDate(h.agreed_at), window.API.ruleLabel(h.version)]);
     });
 
     var sheets = [
